@@ -11,6 +11,7 @@ use Symfony\Component\HttpFoundation\Request;
 /**
  * Class App
  * @property  \IopenWechat\Auth\Auth                    $auth                    授权部分接口
+ * @property  \IopenWechat\Basic\Basic                  $basic                   基础接口
  * @property  \IopenWechat\Authorizer\Member            $member                  用户部分接口
  * @property  \IopenWechat\Auth\AccessToken             $authorizer_access_token 授权部分接口
  * @property  \IopenWechat\Js\API                       $jsapi                   JSSDK
@@ -47,6 +48,7 @@ class App extends Container
         'appid',
         'token',
         'encodingAesKey',
+        'force_encrypt',
         'cache_dir',
         'appsecret',
         'cache'
@@ -58,6 +60,7 @@ class App extends Container
      */
     protected $providers = [
         ServiceProviders\ServerServiceProvider::class,
+        ServiceProviders\BasicServiceProvider::class,
         ServiceProviders\AuthServiceProvider::class,
         ServiceProviders\AuthorizerServiceProvider::class,
         ServiceProviders\QuotaServiceProvider::class,

@@ -29,6 +29,12 @@ class Message extends AbstractMessage
     protected $xml;
     protected $postxml;
 
+    /**
+     * 服务端要求加密时，禁止请求参数将消息处理降级为明文模式。
+     * @var bool
+     */
+    protected $forceEncrypt;
+
     protected $messageHandler;
     protected $messageFilter;
     /**
@@ -45,11 +51,12 @@ class Message extends AbstractMessage
         'event' => 1048576,
     ];
 
-    public function __construct($wxcrypt, Request $request, $xml)
+    public function __construct($wxcrypt, Request $request, $xml, bool $forceEncrypt = false)
     {
         $this->wxcrypt = $wxcrypt;
         $this->request = $request;
         $this->xml = $xml;
+        $this->forceEncrypt = $forceEncrypt;
     }
 
     public function getMessage()
@@ -152,12 +159,16 @@ class Message extends AbstractMessage
         $response = $this->buildReply($to, $from, $message);
 
         if ($this->isSafeMode()) {
-            $this->wxcrypt->encryptMsg(
+            $errcode = $this->wxcrypt->encryptMsg(
                 $response,
                 $this->request->get('timestamp'),
                 $this->request->get('nonce'),
                 $response
             );
+            if ($errcode != 0) {
+                // 加密失败时禁止将尚未加密的业务回复返回给调用方。
+                throw new FaultException('encrypt error!');
+            }
         }
 
         return $response;
@@ -217,7 +228,8 @@ class Message extends AbstractMessage
      */
     private function isSafeMode()
     {
-        return $this->request->get('encrypt_type') && $this->request->get('encrypt_type') === 'aes';
+        // 请求只能主动使用加密，不能覆盖服务端的强制加密策略。
+        return $this->forceEncrypt || $this->request->get('encrypt_type') === 'aes';
     }
 
 }

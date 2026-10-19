@@ -10,7 +10,12 @@ class MessageServiceProvider implements ServiceProviderInterface
     public function register(Container $pimple)
     {
         $pimple['message'] = function() use ($pimple){
-            return new Message($pimple['wxcrypt'], $pimple['request'], $pimple['xml']);
+            return new Message(
+                $pimple['wxcrypt'],
+                $pimple['request'],
+                $pimple['xml'],
+                $pimple['config']->get('force_encrypt', false)
+            );
         };
     }
 

@@ -56,7 +56,7 @@ class Wxcrypt
             return ErrorCode::$ValidateSignatureError;
         }
 
-        $result = $pc->decrypt($sEchoStr, $this->m_sCorpid);
+        $result = $pc->decrypt($sEchoStr, $this->appId);
         if ($result[0] != 0) {
             return $result[0];
         }
@@ -226,10 +226,17 @@ class XMLParse
     {
         try {
             $xml = new \DOMDocument();
-            $xml->loadXML($xmltext);
+            if (!$xml->loadXML($xmltext, LIBXML_NONET)) {
+                return array(ErrorCode::$ParseXmlError, null, null);
+            }
             $array_e = $xml->getElementsByTagName('Encrypt');
             $array_a = $xml->getElementsByTagName('ToUserName');
-            $encrypt = $array_e->item(0)->nodeValue;
+            $encryptNode = $array_e->item(0);
+            // 明文或缺失密文的请求应走正常验签失败流程，不能读取空节点。
+            if (!($encryptNode instanceof \DOMElement) || $encryptNode->nodeValue === '') {
+                return array(ErrorCode::$ParseXmlError, null, null);
+            }
+            $encrypt = $encryptNode->nodeValue;
 
             if ($array_a->item(0) instanceof \DOMElement) {
                 $tousername = $array_a->item(0)->nodeValue;
